@@ -1,0 +1,6 @@
+path: /mnt/x/prog/master/cv/project/cv-project/backend/pothole_yolo_dataset
+train: train/images
+val: valid/images
+
+names:
+  0: pothole
