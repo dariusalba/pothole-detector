@@ -1,7 +1,3 @@
-"""
-Dashcam Obstacle Detection Server with Custom Pothole Detection
-FastAPI backend with WebSocket streaming for real-time detection
-"""
 
 from fastapi import FastAPI, UploadFile, File, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,7 +14,6 @@ import os
 
 app = FastAPI()
 
-# CORS configuration for React frontend
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -27,14 +22,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Global variables
 current_video_path = None
 processing_task = None
 
 class ObstacleDetector:
     def __init__(self):
         """Initialize detector with trained pothole model"""
-        # Check if custom trained model exists
         custom_model = Path('pothole_model.pt')
         
         if custom_model.exists():
@@ -47,11 +40,9 @@ class ObstacleDetector:
             self.model = YOLO('yolov8n.pt')
             self.using_custom = False
         
-        # Get class names from model
         self.class_names = self.model.names
         print(f"📋 Loaded classes: {self.class_names}")
         
-        # Define obstacle categories for COCO model fallback
         self.vehicle_classes = {2, 3, 5, 7}  # car, motorcycle, bus, truck
         self.person_classes = {0}  # person
     
@@ -69,9 +60,7 @@ class ObstacleDetector:
                 
                 class_name = self.class_names[cls]
                 
-                # Determine detection type and color
                 if self.using_custom:
-                    # Using custom trained model - trust all detections
                     det_type = class_name
                     color = 'red' if 'pothole' in class_name.lower() else 'orange'
                 else:
@@ -83,7 +72,6 @@ class ObstacleDetector:
                         det_type = 'pedestrian'
                         color = 'yellow'
                     else:
-                        # Check if object is on road (lower half of frame)
                         if y1 > frame.shape[0] * 0.4:
                             det_type = f'obstacle-{class_name}'
                             color = 'orange'
@@ -128,11 +116,9 @@ class ObstacleDetector:
         # Combine thresh and edges
         combined = cv2.bitwise_or(thresh, edges)
         
-        # Morphological operations to clean up
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
         combined = cv2.morphologyEx(combined, cv2.MORPH_CLOSE, kernel)
         
-        # Find contours
         contours, _ = cv2.findContours(
             combined, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
         )
@@ -145,12 +131,10 @@ class ObstacleDetector:
             if 300 < area < 50000:
                 x, y, w, h = cv2.boundingRect(contour)
                 
-                # Check aspect ratio (potholes are roughly circular)
                 aspect_ratio = float(w) / h if h > 0 else 0
                 if 0.4 < aspect_ratio < 2.5:
                     # Must be in lower 2/3 of frame (on road)
                     if y > frame.shape[0] * 0.33:
-                        # Check if region is darker than surroundings
                         roi = gray[y:y+h, x:x+w]
                         avg_intensity = np.mean(roi)
                         
@@ -167,7 +151,6 @@ class ObstacleDetector:
         
         return potholes
 
-# Initialize detector
 detector = ObstacleDetector()
 
 @app.post("/upload")
@@ -175,7 +158,6 @@ async def upload_video(video: UploadFile = File(...)):
     """Handle video upload"""
     global current_video_path
     
-    # Save uploaded video to temp file
     temp_dir = tempfile.gettempdir()
     video_path = Path(temp_dir) / f"dashcam_{int(time.time())}.mp4"
     
@@ -192,7 +174,6 @@ async def websocket_endpoint(websocket: WebSocket):
     """WebSocket for real-time frame streaming"""
     await websocket.accept()
     
-    # Wait a moment for the video to be uploaded
     await asyncio.sleep(0.5)
     
     if not current_video_path or not os.path.exists(current_video_path):
@@ -219,7 +200,6 @@ async def websocket_endpoint(websocket: WebSocket):
         frame_count = 0
         start_time = time.time()
         
-        # Get video properties
         fps = int(cap.get(cv2.CAP_PROP_FPS))
         total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         
@@ -228,27 +208,23 @@ async def websocket_endpoint(websocket: WebSocket):
         while cap.isOpened():
             ret, frame = cap.read()
             if not ret:
-                print(f"⚠️  End of video or read error at frame {frame_count}")
+                print(f"End of video or read error at frame {frame_count}")
                 break
             
             frame_count += 1
             
-            # Print progress every 10 frames
             if frame_count % 10 == 0:
                 print(f"Processing frame {frame_count}/{total_frames}")
             
-            # Resize frame for faster processing
             scale_percent = 70
             width = int(frame.shape[1] * scale_percent / 100)
             height = int(frame.shape[0] * scale_percent / 100)
             frame_resized = cv2.resize(frame, (width, height))
             
-            # Detect all obstacles
             detections = detector.detect_all(frame_resized)
             
             # Draw detections on frame
             for det in detections:
-                # Color mapping
                 color_map = {
                     'red': (0, 0, 255),
                     'orange': (0, 165, 255),
@@ -258,7 +234,6 @@ async def websocket_endpoint(websocket: WebSocket):
                 }
                 color = color_map.get(det.get('color', 'orange'), (0, 165, 255))
                 
-                # Draw rectangle
                 cv2.rectangle(
                     frame_resized,
                     (det['x'], det['y']),
@@ -267,10 +242,8 @@ async def websocket_endpoint(websocket: WebSocket):
                     2
                 )
                 
-                # Draw label
                 label = f"{det['type']} {int(det['confidence']*100)}%"
                 
-                # Label background
                 (label_w, label_h), _ = cv2.getTextSize(
                     label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 2
                 )
@@ -293,7 +266,6 @@ async def websocket_endpoint(websocket: WebSocket):
                     2
                 )
             
-            # Add info overlay
             info_text = f"Frame: {frame_count}/{total_frames}"
             if not detector.using_custom:
                 info_text += " | Basic Detection (Train model for better results)"
@@ -308,15 +280,12 @@ async def websocket_endpoint(websocket: WebSocket):
                 2
             )
             
-            # Encode frame to base64
             _, buffer = cv2.imencode('.jpg', frame_resized, [cv2.IMWRITE_JPEG_QUALITY, 85])
             frame_base64 = base64.b64encode(buffer).decode('utf-8')
             
-            # Calculate processing FPS
             elapsed = time.time() - start_time
             processing_fps = frame_count / elapsed if elapsed > 0 else 0
             
-            # Send frame and detections to frontend
             await websocket.send_json({
                 "type": "frame",
                 "frame": frame_base64,
@@ -327,13 +296,10 @@ async def websocket_endpoint(websocket: WebSocket):
                 "using_custom_model": detector.using_custom
             })
             
-            # Adaptive delay based on processing speed
-            # MODIFIED: Changed to 0.08 to slow down to ~12 FPS
             await asyncio.sleep(0.08)
         
         cap.release()
         
-        # Send completion message
         await websocket.send_json({
             "type": "complete",
             "total_frames": frame_count,
@@ -372,23 +338,7 @@ def model_info():
 
 if __name__ == "__main__":
     import uvicorn
-    print("\n" + "="*60)
-    print("🚀 DASHCAM OBSTACLE DETECTION SERVER")
-    print("="*60)
-    print(f"\n📊 Model Status:")
-    if detector.using_custom:
-        print(f"   ✅ Using custom trained model")
-        print(f"   📋 Classes: {detector.class_names}")
-    else:
-        print(f"   ⚠️  Using pretrained COCO model (basic detection)")
-        print(f"   💡 Run 'python train_pothole_model.py' to train custom model")
-    print(f"\n🌐 Server starting on http://localhost:8000")
-    print(f"   WebSocket endpoint: ws://localhost:8000/ws")
-    print(f"\n📝 API Endpoints:")
-    print(f"   GET  / - API info")
-    print(f"   GET  /model-info - Model information")
-    print(f"   POST /upload - Upload video")
-    print(f"   WS   /ws - Real-time detection stream")
-    print("\n" + "="*60 + "\n")
+    print("DASHCAM OBSTACLE DETECTION SERVER")
+
     
     uvicorn.run(app, host="0.0.0.0", port=8000)

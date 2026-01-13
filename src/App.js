@@ -101,7 +101,6 @@ export default function DashcamDetector() {
           // Current frame detections (for bounding boxes)
           setDetections(data.detections);
           
-          // PERMANENT LIST - ADD ALL POTHOLES FOUND, NEVER REMOVE
           const potholes = data.detections.filter(d => d.type.toLowerCase().includes('pothole'));
           
           if (potholes.length > 0) {
@@ -182,11 +181,10 @@ export default function DashcamDetector() {
         )}
 
         <div style={styles.statusBox}>
-          <strong>Model Status:</strong> {usingCustomModel ? '✅ Custom AI Model' : '⚠️ Basic Detection'}
+          <strong>Model Status:</strong> {usingCustomModel ? 'Custom AI Model' : 'Basic Detection'}
         </div>
 
         <div style={styles.grid}>
-          {/* Controls */}
           <div style={styles.panel}>
             <h2 style={styles.panelTitle}>Controls</h2>
             
@@ -241,7 +239,6 @@ export default function DashcamDetector() {
               </div>
               <div style={{...styles.stat, gridColumn: 'span 3', background: '#991b1b'}}>
                 <div style={styles.statLabel}>🕳️ TOTAL POTHOLES FOUND</div>
-                {/* MODIFIED: Counter uses persistent list length */}
                 <div style={{...styles.statValue, fontSize: '2em', color: '#fca5a5'}}>
                     {allPotholesEverFound.length}
                 </div>
@@ -256,7 +253,6 @@ export default function DashcamDetector() {
             </div>
           </div>
 
-          {/* Video Display */}
           <div style={styles.videoPanel}>
             <h2 style={styles.panelTitle}>Live Detection Feed</h2>
             <div style={styles.canvasContainer}>
@@ -273,7 +269,6 @@ export default function DashcamDetector() {
               <h3 style={styles.panelTitle}>
                 Pothole Detection History ({allPotholesEverFound.length})
               </h3>
-              {/* MODIFIED: Show persistent list instead of current detections */}
               {allPotholesEverFound.length > 0 ? (
                 <div style={styles.detectionsList}>
                   {allPotholesEverFound.slice().reverse().map((det, idx) => (
@@ -300,16 +295,6 @@ export default function DashcamDetector() {
               )}
             </div>
           </div>
-        </div>
-
-        <div style={styles.instructions}>
-          <strong>📋 Quick Start:</strong>
-          <ol style={styles.instructionsList}>
-            <li>Make sure server is running: <code>python server.py</code></li>
-            <li>Upload a dashcam video file</li>
-            <li>Click "Start Detection"</li>
-            <li>Watch real-time detection results!</li>
-          </ol>
         </div>
       </div>
     </div>
@@ -516,15 +501,5 @@ const styles = {
     textAlign: 'center',
     color: '#64748b',
     padding: '20px'
-  },
-  instructions: {
-    background: '#1e3a8a',
-    border: '1px solid #2563eb',
-    padding: '20px',
-    borderRadius: '8px'
-  },
-  instructionsList: {
-    marginTop: '10px',
-    paddingLeft: '20px'
   }
 };
