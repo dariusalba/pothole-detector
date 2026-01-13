@@ -1,7 +1,3 @@
-"""
-Automated Pothole Detection Model Training Script
-Downloads from GitHub/Kaggle directly - NO Roboflow needed!
-"""
 
 import os
 import sys
@@ -27,11 +23,8 @@ def check_dependencies():
         os.system(f"pip install {' '.join(missing)}")
 
 def show_dataset_options():
-    """Show available dataset options"""
-    print("\n" + "="*60)
-    print("AVAILABLE POTHOLE DATASETS (NO ROBOFLOW!)")
-    print("="*60)
-    print("\n📦 Choose a dataset:\n")
+    print("AVAILABLE POTHOLE DATASETS")
+    print("\nChoose a dataset:\n")
     
     datasets = [
         {
@@ -83,21 +76,11 @@ def show_dataset_options():
             'format': 'Images',
             'recommended': False,
             'description': 'Smaller dataset, good for quick tests'
-        },
-        {
-            'num': 6,
-            'name': 'Manual Download',
-            'images': 'Various',
-            'source': 'manual',
-            'url': None,
-            'format': 'Any',
-            'recommended': False,
-            'description': 'Use your own dataset'
         }
     ]
     
     for ds in datasets:
-        star = "⭐ RECOMMENDED" if ds['recommended'] else ""
+        star = "RECOMMENDED" if ds['recommended'] else ""
         print(f"{ds['num']}. {ds['name']} {star}")
         print(f"   Images: {ds['images']}")
         print(f"   Source: {ds['source'].upper()}")
@@ -134,7 +117,7 @@ def download_from_github(url, extract_to='dataset'):
         return extract_to
         
     except Exception as e:
-        print(f"\n❌ Download failed: {e}")
+        print(f"\nDownload failed: {e}")
         return None
 
 def download_from_kaggle(dataset_id):
@@ -145,13 +128,7 @@ def download_from_kaggle(dataset_id):
     kaggle_json = Path.home() / '.kaggle' / 'kaggle.json'
     
     if not kaggle_json.exists():
-        print("\n⚠️  Kaggle credentials not found!")
-        print("\n📝 Setup Instructions:")
-        print("1. Go to https://www.kaggle.com/account")
-        print("2. Scroll to 'API' section")
-        print("3. Click 'Create New Token'")
-        print("4. Save kaggle.json to:", kaggle_json.parent)
-        print("5. Run this script again")
+        print("\nKaggle credentials not found!")
         
         proceed = input("\nHave you set up Kaggle credentials? (y/n): ").lower()
         if proceed != 'y':
@@ -160,7 +137,6 @@ def download_from_kaggle(dataset_id):
     try:
         import kaggle
         
-        # Download dataset
         kaggle.api.dataset_download_files(
             dataset_id,
             path='pothole_dataset',
@@ -171,53 +147,43 @@ def download_from_kaggle(dataset_id):
         return 'pothole_dataset'
         
     except Exception as e:
-        print(f"\n❌ Kaggle download failed: {e}")
-        print("\nMake sure:")
-        print("- kaggle.json is in ~/.kaggle/")
-        print("- You've accepted dataset terms on Kaggle website")
+        print(f"\nKaggle download failed: {e}")
         return None
 
 def convert_to_yolo_format(dataset_path):
     """Convert dataset to YOLO format if needed"""
-    print(f"\n🔄 Checking dataset format...")
+    print(f"\nChecking dataset format...")
     
     dataset_path = Path(dataset_path)
     data_yaml = dataset_path / 'data.yaml'
     
     if data_yaml.exists():
-        print("✅ Dataset already in YOLO format!")
+        print("Dataset already in YOLO format!")
         return str(dataset_path)
     
-    # Check various possible structures
-    print("📁 Analyzing dataset structure...")
-    
-    # Find all images
     image_files = list(dataset_path.rglob('*.jpg')) + list(dataset_path.rglob('*.png'))
     
     if not image_files:
-        print("❌ No images found in dataset")
+        print("No images found in dataset")
         return None
     
     print(f"   Found {len(image_files)} images")
     
-    # Check if there's already a train/val split
     has_train = (dataset_path / 'train').exists() or any('train' in str(p) for p in image_files)
     has_val = (dataset_path / 'valid').exists() or (dataset_path / 'val').exists() or any('val' in str(p) for p in image_files)
     
-    # Look for label files (YOLO format .txt)
     label_files = list(dataset_path.rglob('*.txt'))
-    # Filter out non-label txt files
     label_files = [f for f in label_files if f.stem in [img.stem for img in image_files]]
     
     print(f"   Found {len(label_files)} label files")
     
     if len(label_files) == 0:
-        print("❌ No YOLO label files found")
+        print("No YOLO label files found")
         print("   Label files should have same name as images with .txt extension")
         return None
     
     # Create proper YOLO structure
-    print("\n📦 Creating YOLO directory structure...")
+    print("\nCreating YOLO directory structure...")
     
     yolo_path = Path('pothole_yolo_dataset')
     train_img = yolo_path / 'train' / 'images'
@@ -299,41 +265,7 @@ def download_pothole_dataset(choice=None):
     
     selected = datasets[choice - 1]
     
-    print(f"\n✅ Selected: {selected['name']}")
-    
-    # Manual download
-    if choice == 6:
-        print("\n📥 Manual Download:")
-        print("\nRecommended sources:")
-        print("- Kaggle: https://www.kaggle.com/datasets (search 'pothole')")
-        print("- GitHub: Search 'pothole dataset YOLO'")
-        print("\nAfter downloading:")
-        print("1. Extract to 'pothole_dataset/' folder")
-        print("2. Ensure YOLO format:")
-        print("   pothole_dataset/")
-        print("   ├── data.yaml")
-        print("   ├── train/")
-        print("   │   ├── images/")
-        print("   │   └── labels/")
-        print("   └── valid/")
-        print("       ├── images/")
-        print("       └── labels/")
-        
-        path = input("\nEnter dataset path (or press Enter to exit): ").strip()
-        if path and os.path.exists(path):
-            return convert_to_yolo_format(path)
-        return None
-    
-    # Download based on source
-    dataset_path = None
-    
-    if selected['source'] == 'github':
-        dataset_path = download_from_github(selected['url'])
-    elif selected['source'] == 'kaggle':
-        dataset_path = download_from_kaggle(selected['dataset_id'])
-    
-    if dataset_path:
-        return convert_to_yolo_format(dataset_path)
+    print(f"\nSelected: {selected['name']}")
     
     return None
 
@@ -348,42 +280,33 @@ def train_pothole_model(dataset_path, epochs=100, model_size='n'):
     print(f"\n🖥️  Training device: {device.upper()}")
     
     if device == 'cpu':
-        print("⚠️  CPU detected. Training will be SLOW!")
-        print("💡 Use Google Colab for free GPU:")
-        print("   1. Go to https://colab.research.google.com")
-        print("   2. Upload this script")
-        print("   3. Enable GPU: Runtime > Change runtime type > GPU")
+        print("CPU detected. Training will be SLOW!")
     
-    # Find data.yaml
     data_yaml = Path(dataset_path) / 'data.yaml'
     
-    # Search for data.yaml in subdirectories
     if not data_yaml.exists():
         found = list(Path(dataset_path).rglob('data.yaml'))
         if found:
             data_yaml = found[0]
         else:
-            print(f"❌ data.yaml not found in {dataset_path}")
+            print(f"data.yaml not found in {dataset_path}")
             return None
     
-    print(f"\n📋 Dataset config: {data_yaml}")
+    print(f"\nDataset config: {data_yaml}")
     
-    # Load model
     model_name = f'yolov8{model_size}.pt'
-    print(f"📦 Loading {model_name}...")
+    print(f"Loading {model_name}...")
     model = YOLO(model_name)
     
-    # Training params
     batch = 16 if device == 'cuda' else 8
     
-    print(f"\n🚀 Training Configuration:")
+    print(f"\nTraining Configuration:")
     print(f"   Model: YOLOv8{model_size}")
     print(f"   Epochs: {epochs}")
     print(f"   Batch: {batch}")
     print(f"   Image size: 640")
-    print(f"\n⏱️  Starting training (this will take a while)...\n")
+    print(f"\nStarting training...\n")
     
-    # Train
     results = model.train(
         data=str(data_yaml),
         epochs=epochs,
@@ -397,7 +320,6 @@ def train_pothole_model(dataset_path, epochs=100, model_size='n'):
         plots=True,
     )
     
-    # Validate
     print("VALIDATION")
     
     metrics = model.val()
@@ -430,11 +352,9 @@ def main():
     """Main pipeline"""
     print("POTHOLE AI TRAINING")
     
-    # Check dependencies
     print("\n[1/4] Installing dependencies...")
     check_dependencies()
     
-    # Download dataset
     print("\n[2/4] Download dataset...")
     dataset_path = download_pothole_dataset()
     
@@ -443,7 +363,6 @@ def main():
         print("\nTry Option 1 (GitHub direct download) - easiest!")
         return
     
-    # Configure training
     print("\n[3/4] Configure training...")
     
     try:
@@ -458,7 +377,6 @@ def main():
     except:
         size = 'n'
     
-    # Train
     print("\n[4/4] Training...")
     model_path = train_pothole_model(dataset_path, epochs, size)
     
@@ -466,7 +384,6 @@ def main():
         print("\nTraining failed")
         return
     
-    # Setup
     setup_model(model_path)
     
     print("SUCCESS")
