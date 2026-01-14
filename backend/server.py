@@ -31,17 +31,16 @@ class ObstacleDetector:
         custom_model = Path('pothole_model.pt')
         
         if custom_model.exists():
-            print(f"✅ Loading custom pothole model: {custom_model}")
+            print(f"Loading custom pothole model: {custom_model}")
             self.model = YOLO(str(custom_model))
             self.using_custom = True
         else:
-            print("⚠️  Custom model not found. Using pretrained COCO model.")
-            print("   Run train_pothole_model.py to train a custom pothole detector.")
+            print("Custom model not found. Using pretrained COCO model.")
             self.model = YOLO('yolov8n.pt')
             self.using_custom = False
         
         self.class_names = self.model.names
-        print(f"📋 Loaded classes: {self.class_names}")
+        print(f"Loaded classes: {self.class_names}")
         
         self.vehicle_classes = {2, 3, 5, 7}  # car, motorcycle, bus, truck
         self.person_classes = {0}  # person
@@ -97,7 +96,7 @@ class ObstacleDetector:
         return detections
     
     def detect_potholes_basic(self, frame):
-        """Basic pothole detection using computer vision (fallback)"""
+        """Basic pothole detection using computer vision"""
         # Convert to grayscale
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         
@@ -184,7 +183,7 @@ async def websocket_endpoint(websocket: WebSocket):
         await websocket.close()
         return
     
-    print(f"📹 Starting to process: {current_video_path}")
+    print(f"Starting to process: {current_video_path}")
     
     try:
         cap = cv2.VideoCapture(current_video_path)
@@ -203,7 +202,7 @@ async def websocket_endpoint(websocket: WebSocket):
         fps = int(cap.get(cv2.CAP_PROP_FPS))
         total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         
-        print(f"📹 Processing video: {fps} FPS, {total_frames} frames")
+        print(f"Processing video: {fps} FPS, {total_frames} frames")
         
         while cap.isOpened():
             ret, frame = cap.read()
@@ -319,7 +318,6 @@ async def websocket_endpoint(websocket: WebSocket):
 
 @app.get("/")
 def root():
-    """API root endpoint"""
     return {
         "message": "Dashcam Obstacle Detection API",
         "status": "running",
@@ -329,7 +327,6 @@ def root():
 
 @app.get("/model-info")
 def model_info():
-    """Get information about the current model"""
     return {
         "using_custom_model": detector.using_custom,
         "classes": detector.class_names,

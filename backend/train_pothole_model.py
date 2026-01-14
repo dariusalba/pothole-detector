@@ -104,15 +104,15 @@ def download_from_github(url, extract_to='dataset'):
             print(f"\rDownloading: {percent:.1f}%", end='', flush=True)
         
         urllib.request.urlretrieve(url, zip_path, show_progress)
-        print("\n✅ Download complete!")
+        print("\nDownload complete!")
         
         # Extract
-        print(f"📦 Extracting to {extract_to}/...")
+        print(f"Extracting to {extract_to}/...")
         with zipfile.ZipFile(zip_path, 'r') as zip_ref:
             zip_ref.extractall(extract_to)
         
         os.remove(zip_path)
-        print("✅ Extraction complete!")
+        print("Extraction complete!")
         
         return extract_to
         
@@ -122,7 +122,7 @@ def download_from_github(url, extract_to='dataset'):
 
 def download_from_kaggle(dataset_id):
     """Download dataset from Kaggle"""
-    print(f"\n📥 Downloading from Kaggle: {dataset_id}")
+    print(f"\nDownloading from Kaggle: {dataset_id}")
     
     # Check for Kaggle credentials
     kaggle_json = Path.home() / '.kaggle' / 'kaggle.json'
@@ -143,7 +143,7 @@ def download_from_kaggle(dataset_id):
             unzip=True
         )
         
-        print("✅ Download complete!")
+        print("Download complete!")
         return 'pothole_dataset'
         
     except Exception as e:
@@ -228,7 +228,7 @@ def convert_to_yolo_format(dataset_path):
     copy_files(train_images, train_img, train_lbl)
     copy_files(val_images, val_img, val_lbl)
     
-    print("✅ Files copied successfully!")
+    print("Files copied successfully!")
     
     # Create data.yaml
     print("\n📝 Creating data.yaml...")
@@ -244,8 +244,8 @@ names:
     with open(data_yaml_path, 'w') as f:
         f.write(yaml_content)
     
-    print("✅ data.yaml created!")
-    print(f"\n✅ Dataset converted to YOLO format!")
+    print("data.yaml created!")
+    print(f"\nDataset converted to YOLO format!")
     print(f"   Location: {yolo_path.absolute()}")
     
     return str(yolo_path)
@@ -277,7 +277,7 @@ def train_pothole_model(dataset_path, epochs=100, model_size='n'):
     import torch
     
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
-    print(f"\n🖥️  Training device: {device.upper()}")
+    print(f"\nTraining device: {device.upper()}")
     
     if device == 'cpu':
         print("CPU detected. Training will be SLOW!")

@@ -130,9 +130,7 @@ export default function DashcamDetector() {
         } else if (data.type === 'complete') {
           setIsProcessing(false);
           ws.close();
-          const total = allPotholesEverFound.length;
-          addLog(`Complete! ${total} potholes found in ${data.total_frames} frames`);
-          alert(`✅ Processing Complete!\n\n🕳️ Total Potholes: ${total}\n📹 Frames: ${data.total_frames}\n⚡ Speed: ${data.average_fps.toFixed(1)} FPS`);
+          addLog(`Video ended.`);
         } else if (data.type === 'error') {
           setIsProcessing(false);
           setError('Processing error: ' + data.message);
@@ -172,7 +170,7 @@ export default function DashcamDetector() {
   return (
     <div style={styles.container}>
       <div style={styles.content}>
-        <h1 style={styles.title}>🚗 Dashcam Pothole Detector</h1>
+        <h1 style={styles.title}>Dashcam Pothole Detector</h1>
         
         {error && (
           <div style={styles.errorBox}>
@@ -198,7 +196,7 @@ export default function DashcamDetector() {
 
             {videoFile && (
               <div style={styles.fileInfo}>
-                📹 {videoFile.name} ({(videoFile.size / 1024 / 1024).toFixed(2)} MB)
+                {videoFile.name} ({(videoFile.size / 1024 / 1024).toFixed(2)} MB)
               </div>
             )}
 
@@ -210,7 +208,7 @@ export default function DashcamDetector() {
                 ...(videoFile ? styles.buttonActive : styles.buttonDisabled)
               }}
             >
-              {isProcessing ? '⏸️ Stop' : '▶️ Start Detection'}
+              {isProcessing ? 'Stop' : 'Start Detection'}
             </button>
 
             {isProcessing && (
@@ -238,7 +236,7 @@ export default function DashcamDetector() {
                 <div style={styles.statValue}>{detections.length}</div>
               </div>
               <div style={{...styles.stat, gridColumn: 'span 3', background: '#991b1b'}}>
-                <div style={styles.statLabel}>🕳️ TOTAL POTHOLES FOUND</div>
+                <div style={styles.statLabel}>TOTAL POTHOLES FOUND</div>
                 <div style={{...styles.statValue, fontSize: '2em', color: '#fca5a5'}}>
                     {allPotholesEverFound.length}
                 </div>
@@ -260,7 +258,7 @@ export default function DashcamDetector() {
                 <canvas ref={canvasRef} style={styles.canvas} />
               ) : (
                 <div style={styles.placeholder}>
-                  📤 Upload a dashcam video to begin
+                  Upload a dashcam video to begin
                 </div>
               )}
             </div>
